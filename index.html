@@ -109,7 +109,7 @@ input[type=file]{display:none}
 <script>
 "use strict";
 /* ===== Configuración (la misma app de Azure que Cuentas) ===== */
-const VERSION = "15/12 17:15";
+const VERSION = "15/12 19:05";
 const CLIENT_ID = "cd68d38c-edf3-4380-b4a1-5e6ef1c427e4";
 const TENANT_ID = "2469bb2f-4f26-4959-ba53-73bfb205d531";
 const SCOPES = ["User.Read", "Files.ReadWrite"];
@@ -345,7 +345,11 @@ async function abrirHoja(x){
     const t = await token();
     const r = await fetch(rutaDrive(x.info.hoja.split("/")) + "/content", {headers: {Authorization: "Bearer " + t}});
     if (!r.ok) throw new Error(r.status === 404 ? "La hoja ya no está" : "Microsoft respondió " + r.status);
-    const html = await r.text();
+    let html = await r.text();
+    // 15/12/2026 (Seba): en el celu la hoja es solo para ver: sin los botones de la PC (Quality, memoria, copiar, precios, tildes)
+    const SOLO_VER = '<style id="solover">.top .acts,.top2 .fld,.top2 .chk,.price,.sum,.paraoc,button:not(.foto):not([onclick*="toggleFoto"]),input[type=checkbox],input[type=radio]{display:none!important}' +
+      '.qin{width:2.6em!important;text-align:right}input{pointer-events:none!important;border:0!important;background:transparent!important;box-shadow:none!important}.op,.res{pointer-events:none!important}</style>';
+    html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, SOLO_VER + "</head>") : SOLO_VER + html;
     const f = $("visorF");
     if (f.dataset.url) URL.revokeObjectURL(f.dataset.url);
     f.dataset.url = URL.createObjectURL(new Blob([html], {type: "text/html"}));
