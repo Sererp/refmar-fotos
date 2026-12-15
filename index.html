@@ -109,7 +109,7 @@ input[type=file]{display:none}
 <script>
 "use strict";
 /* ===== Configuración (la misma app de Azure que Cuentas) ===== */
-const VERSION = "15/12 17:05";
+const VERSION = "15/12 17:15";
 const CLIENT_ID = "cd68d38c-edf3-4380-b4a1-5e6ef1c427e4";
 const TENANT_ID = "2469bb2f-4f26-4959-ba53-73bfb205d531";
 const SCOPES = ["User.Read", "Files.ReadWrite"];
@@ -199,7 +199,7 @@ function pintarLista(){
   const h = ENV.slice().reverse().map((x, k) => {
     const e = etiqueta(x), i = x.info || {};
     const tit = (NOMBRE[x.tipo] || x.tipo) + (i.pedido ? " " + i.pedido : "") + (i.cliente ? " · " + i.cliente : "");
-    const sub = fechaCorta(x.hora) + ((i.ocs || []).length ? " · OC " + i.ocs.join(", ") : "");
+    const sub = fechaCorta(x.hora) + ((i.sm || []).length ? " · SM " + i.sm.join(", ") : "") + ((i.ocs || []).length ? " · OC " + i.ocs.join(", ") : "");
     return '<div class="it' + (i.hoja ? ' click' : '') + '"' + (i.hoja ? ' data-hoja="' + (ENV.length - 1 - k) + '"' : '') + '><div class="c"><div>' + esc(tit) + '</div><div class="d">' + esc(sub) +
       '</div></div><span class="est ' + e[0] + '">' + esc(e[1]) + '</span>' + (i.hoja ? '<span class="fl">›</span>' : '') + '</div>';
   }).join("");
