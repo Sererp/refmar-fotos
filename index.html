@@ -47,6 +47,12 @@ main{max-width:560px;margin:0 auto;padding:12px}
 .est{font-size:12px;border-radius:10px;padding:2px 8px;white-space:nowrap}
 .est.ok{background:var(--vbg);color:var(--vtx)}.est.esp{background:var(--bbg);color:var(--marino)}.est.mal{background:var(--rbg);color:var(--rtx)}.est.sub{background:var(--abg);color:var(--atx)}
 .vacio{padding:14px 12px;color:var(--suave);font-size:13px}
+.it.click{cursor:pointer}.it .fl{color:var(--suave);font-size:18px;margin-left:2px}
+#visor{position:fixed;inset:0;background:#fff;z-index:45;display:flex;flex-direction:column}
+#visor .cab{background:var(--marino);color:#fff;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#visor .cab button{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:6px;padding:5px 10px;font-size:13px}
+#visor iframe{flex:1;border:0;width:100%}
+#visor .msg{padding:20px;color:var(--gris)}
 .login{background:#fff;border-radius:8px;padding:18px;text-align:center}
 .login p{color:var(--gris);font-size:14px;margin:0 0 12px}
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--pizarra);color:#fff;padding:9px 14px;border-radius:8px;font-size:14px;max-width:92vw;z-index:30}
@@ -97,12 +103,13 @@ input[type=file]{display:none}
 </main>
 <input type="file" id="fCam" accept="image/*" capture="environment">
 <div id="cam" hidden><div class="cab"><span id="camT">Sacar foto</span><button id="bCamCerrar">Cerrar</button></div><video id="vCam" autoplay playsinline muted></video><div class="acc"><button class="btn" id="bCapt">Capturar</button><button class="btn sec" id="bCambiar" hidden>Cambiar cámara</button></div></div>
+<div id="visor" hidden><div class="cab"><span id="visorT"></span><button id="bVisorCerrar">Cerrar</button></div><div class="msg" id="visorMsg">Cargando la hoja…</div><iframe id="visorF" hidden></iframe></div>
 <div id="toast" hidden></div>
 
 <script>
 "use strict";
 /* ===== Configuración (la misma app de Azure que Cuentas) ===== */
-const VERSION = "15/12 16:55";
+const VERSION = "15/12 17:05";
 const CLIENT_ID = "cd68d38c-edf3-4380-b4a1-5e6ef1c427e4";
 const TENANT_ID = "2469bb2f-4f26-4959-ba53-73bfb205d531";
 const SCOPES = ["User.Read", "Files.ReadWrite"];
@@ -174,18 +181,50 @@ async function preparar(file){
 
 /* ===== lo enviado (se guarda en este celular) ===== */
 let ENV = [];
-try { ENV = JSON.parse(localStorage.getItem("fotos_env") || "[]") || []; } catch(e){ ENV = []; }
-function guardarEnv(){ ENV = ENV.slice(-15); try { localStorage.setItem("fotos_env", JSON.stringify(ENV)); } catch(e){} }
+try { ENV = JSON.parse(localStorage.getItem("fotos_env2") || "[]") || []; } catch(e){ ENV = []; }
+function guardarEnv(){ ENV = ENV.slice(-15); try { localStorage.setItem("fotos_env2", JSON.stringify(ENV)); } catch(e){} }
 const EST = {sub: ["sub", "Subiendo…"], esp: ["esp", "En OneDrive"], ok: ["ok", "Leída en la PC"], mal: ["mal", "No se pudo leer"], err: ["mal", "No se subió"]};
+function etiqueta(x){
+  const i = x.info;
+  if (!i || x.estado !== "ok") return EST[x.estado] || EST.esp;
+  if (x.tipo !== "Pedidos") return ["ok", "Hoja lista"];
+  const t = String(i.estado || ""), n = t.toUpperCase();
+  if (/ENTREGADO/.test(n)) return ["ok", "Entregado"];
+  if (/FALTA COMPRAR/.test(n)) return ["sub", "Falta comprar"];
+  if (/COMPRADO|EN VIAJE/.test(n) || (i.ocs || []).length) return ["ok", "Comprado"];
+  if (/DESESTIMADO/.test(n)) return ["mal", "Desestimado"];
+  return ["esp", t ? t.split(" · ")[0].slice(0, 18) : "Sin procesar"];
+}
 function pintarLista(){
-  const h = ENV.slice().reverse().map(x => {
-    const e = EST[x.estado] || EST.esp;
-    return '<div class="it"><div class="c"><div>' + esc(NOMBRE[x.tipo] || x.tipo) + '</div><div class="d">' + esc(fechaCorta(x.hora)) + '</div></div><span class="est ' + e[0] + '">' + e[1] + '</span></div>';
+  const h = ENV.slice().reverse().map((x, k) => {
+    const e = etiqueta(x), i = x.info || {};
+    const tit = (NOMBRE[x.tipo] || x.tipo) + (i.pedido ? " " + i.pedido : "") + (i.cliente ? " · " + i.cliente : "");
+    const sub = fechaCorta(x.hora) + ((i.ocs || []).length ? " · OC " + i.ocs.join(", ") : "");
+    return '<div class="it' + (i.hoja ? ' click' : '') + '"' + (i.hoja ? ' data-hoja="' + (ENV.length - 1 - k) + '"' : '') + '><div class="c"><div>' + esc(tit) + '</div><div class="d">' + esc(sub) +
+      '</div></div><span class="est ' + e[0] + '">' + esc(e[1]) + '</span>' + (i.hoja ? '<span class="fl">›</span>' : '') + '</div>';
   }).join("");
   $("lista").innerHTML = h || '<div class="vacio">Todavía no enviaste fotos desde este celular.</div>';
 }
+async function leerJson(partes){
+  const t = await token();
+  const r = await fetch(rutaDrive(partes) + "/content", {headers: {Authorization: "Bearer " + t}, cache: "no-store"});
+  return r.ok ? r.json() : null;
+}
 async function revisarEstados(){
   if (DEMO) return;
+  const recientes = ENV.filter(x => Date.now() - x.hora < 45 * 864e5 && x.estado !== "err");
+  if (recientes.length){
+    try {
+      const est = await leerJson(RAIZ.concat(["estado.json"]));
+      const f = (est && est.fotos) || {};
+      let cambio = false;
+      for (const x of recientes){
+        const i = f[x.nombre];
+        if (i && JSON.stringify(i) !== JSON.stringify(x.info)){ x.info = i; x.estado = "ok"; cambio = true; }
+      }
+      if (cambio){ guardarEnv(); pintarLista(); }
+    } catch(e){}
+  }
   const pend = ENV.filter(x => x.estado === "esp" && Date.now() - x.hora < 3 * 864e5);
   for (const x of pend){
     try {
@@ -298,7 +337,26 @@ async function enviar(){
   guardarEnv(); pintarLista();
 }
 
+async function abrirHoja(x){
+  $("visorT").textContent = (NOMBRE[x.tipo] || x.tipo) + (x.info.pedido ? " " + x.info.pedido : "");
+  $("visorMsg").hidden = false; $("visorMsg").textContent = "Cargando la hoja…"; $("visorF").hidden = true;
+  $("visor").hidden = false; document.body.style.overflow = "hidden";
+  try {
+    const t = await token();
+    const r = await fetch(rutaDrive(x.info.hoja.split("/")) + "/content", {headers: {Authorization: "Bearer " + t}});
+    if (!r.ok) throw new Error(r.status === 404 ? "La hoja ya no está" : "Microsoft respondió " + r.status);
+    const html = await r.text();
+    const f = $("visorF");
+    if (f.dataset.url) URL.revokeObjectURL(f.dataset.url);
+    f.dataset.url = URL.createObjectURL(new Blob([html], {type: "text/html"}));
+    f.src = f.dataset.url; f.hidden = false; $("visorMsg").hidden = true;
+  } catch(e){ $("visorMsg").textContent = "No pude abrir la hoja: " + e.message; }
+}
+$("bVisorCerrar").onclick = () => { $("visor").hidden = true; document.body.style.overflow = ""; const f = $("visorF"); f.src = "about:blank"; };
+
 document.addEventListener("click", ev => {
+  const hj = ev.target.closest("[data-hoja]");
+  if (hj){ const x = ENV[+hj.dataset.hoja]; if (x && x.info && x.info.hoja) abrirHoja(x); return; }
   const b = ev.target.closest("[data-tipo]");
   if (b) elegir(b.dataset.tipo, !!b.dataset.cam);
 });
