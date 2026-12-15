@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103B64">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Fotos REFMAR</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
+<style>
+:root{--marino:#103B64;--azul:#0680C4;--pizarra:#212934;--gris:#4A4E57;--suave:#8a8f98;--claro:#E2E2E2;--fondo:#F3F5F7;--linea:#eef0f2;
+--vbg:#E2F2E7;--vtx:#1a5c30;--vbr:#22703f;--abg:#FCEFD6;--atx:#8a5600;--abr:#946000;--rbg:#FBE4E4;--rtx:#a32020;--rbr:#c62828;--bbg:#E3F1FA}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--fondo);color:var(--pizarra);font-family:Aptos,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-size:15px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+header{background:var(--marino);color:#fff;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
+header .tit{font-size:18px;font-weight:600;flex:1}
+header .fec{font-size:12px;opacity:.85}
+main{max-width:560px;margin:0 auto;padding:12px}
+.btn{background:var(--marino);color:#fff;border:1px solid var(--marino);border-radius:6px;padding:9px 14px;font-size:14px}
+.btn.sec{background:#fff;color:var(--marino)}
+.tiles{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:14px}
+.tile{background:#fff;border-radius:8px;padding:12px;border-top:3px solid var(--azul)}
+.tile.rem{border-top-color:var(--vbr)}
+.tile .l{font-size:18px;font-weight:600;margin-bottom:10px}
+.tile .s{font-size:12px;color:var(--gris);margin-bottom:10px}
+.tile .acc{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.tile .acc .btn{padding:14px 10px;font-size:16px}
+.tile.rem .acc .btn:first-child{background:var(--vbr);border-color:var(--vbr)}
+.tile.rem .acc .btn.sec{color:var(--vbr);border-color:var(--vbr)}
+.prev{background:#fff;border-radius:8px;padding:12px;margin-bottom:14px;border-left:5px solid var(--azul)}
+.prev img{display:block;max-width:100%;max-height:52vh;margin:0 auto 10px;border-radius:6px;border:1px solid var(--linea)}
+.prev .pdf{padding:24px;text-align:center;color:var(--gris);border:1px dashed var(--claro);border-radius:6px;margin-bottom:10px}
+.prev .t{font-weight:600;margin-bottom:8px}
+.prev .acc{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.prev .acc .btn{padding:13px 10px;font-size:16px}
+.stit{font-size:13px;color:var(--gris);margin:6px 2px}
+.lista{background:#fff;border-radius:8px;overflow:hidden}
+.it{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--linea);font-size:14px}
+.it:last-child{border-bottom:0}
+.it .c{flex:1;min-width:0}.it .c .d{font-size:12px;color:var(--gris)}
+.est{font-size:12px;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.est.ok{background:var(--vbg);color:var(--vtx)}.est.esp{background:var(--bbg);color:var(--marino)}.est.mal{background:var(--rbg);color:var(--rtx)}.est.sub{background:var(--abg);color:var(--atx)}
+.vacio{padding:14px 12px;color:var(--suave);font-size:13px}
+.login{background:#fff;border-radius:8px;padding:18px;text-align:center}
+.login p{color:var(--gris);font-size:14px;margin:0 0 12px}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--pizarra);color:#fff;padding:9px 14px;border-radius:8px;font-size:14px;max-width:92vw;z-index:30}
+#toast[hidden]{display:none}
+.pie{font-size:11px;color:var(--suave);text-align:center;margin:14px 0 4px}
+input[type=file]{display:none}
+#cam{position:fixed;inset:0;background:#000;z-index:40;display:flex;flex-direction:column}
+#cam[hidden]{display:none}
+#cam .cab{background:var(--marino);color:#fff;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#cam .cab button{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:6px;padding:5px 10px;font-size:13px}
+#cam video{flex:1;width:100%;min-height:0;object-fit:contain;background:#000}
+#cam .acc{display:grid;grid-template-columns:2fr 1fr;gap:8px;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--pizarra)}
+#cam .acc:has(#bCambiar[hidden]){grid-template-columns:1fr}#cam .acc .btn{padding:15px 10px;font-size:16px}#cam .acc .btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.avs{display:flex;align-items:center;gap:8px;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer;background:var(--bbg);color:var(--marino);margin-bottom:10px}.avs .c{flex:1}
+</style>
+</head>
+<body>
+<header><span class="tit">Fotos REFMAR</span><span class="fec" id="cuenta"></span></header>
+<main>
+  <div id="vLogin" class="login" hidden>
+    <p>Ingresá con tu cuenta de Microsoft 365 de REFMAR.</p>
+    <button class="btn" id="bIngresar">Ingresar con Microsoft</button>
+  </div>
+
+  <div id="vApp" hidden>
+    <div id="vNueva" class="avs" hidden><span class="c">Hay una versión nueva de la página</span><b>Actualizar</b></div>
+    <div id="prev" class="prev" hidden>
+      <div class="t" id="prevT"></div>
+      <div id="prevCont"></div>
+      <div class="acc"><button class="btn" id="bEnviar">Enviar</button><button class="btn sec" id="bCancelar">Cancelar</button></div>
+    </div>
+
+    <div class="tiles" id="tiles">
+      <div class="tile">
+        <div class="l">Pedido</div>
+        <div class="acc"><button class="btn" data-tipo="Pedidos" data-cam="1">Sacar foto</button><button class="btn sec" data-tipo="Pedidos">Galería</button></div>
+      </div>
+      <div class="tile rem">
+        <div class="l">Remito</div>
+        <div class="acc"><button class="btn" data-tipo="Remitos" data-cam="1">Sacar foto</button><button class="btn sec" data-tipo="Remitos">Galería</button></div>
+      </div>
+    </div>
+
+    <div class="stit">Enviadas</div>
+    <div class="lista" id="lista"></div>
+    <div class="pie" id="pie"></div>
+  </div>
+</main>
+<input type="file" id="fCam" accept="image/*" capture="environment">
+<input type="file" id="fGal" accept="image/*">
+<input type="file" id="fGalPdf" accept="image/*,application/pdf">
+<div id="cam" hidden><div class="cab"><span id="camT">Sacar foto</span><button id="bCamCerrar">Cerrar</button></div><video id="vCam" autoplay playsinline muted></video><div class="acc"><button class="btn" id="bCapt">Capturar</button><button class="btn sec" id="bCambiar" hidden>Cambiar cámara</button></div></div>
+<div id="toast" hidden></div>
+
+<script>
+"use strict";
+/* ===== Configuración (la misma app de Azure que Cuentas) ===== */
+const VERSION = "15/12 16:50";
+const CLIENT_ID = "cd68d38c-edf3-4380-b4a1-5e6ef1c427e4";
+const TENANT_ID = "2469bb2f-4f26-4959-ba53-73bfb205d531";
+const SCOPES = ["User.Read", "Files.ReadWrite"];
+const RAIZ = ["1 - REFMAR", "Fotos celu"];            // OneDrive: 1 - REFMAR\Fotos celu\Pedidos | Remitos
+const NOMBRE = {Pedidos: "Pedido", Remitos: "Remito"};
+const DEMO = new URLSearchParams(location.search).has("demo");
+
+const $ = id => document.getElementById(id);
+const DIAS = ["dom","lun","mar","mié","jue","vie","sáb"];
+const z = n => (n < 10 ? "0" : "") + n;
+function fechaCorta(ms){ const d = new Date(ms); return z(d.getDate()) + "/" + z(d.getMonth()+1) + " (" + DIAS[d.getDay()] + ") " + z(d.getHours()) + ":" + z(d.getMinutes()); }
+function aviso(t, ms){ const x = $("toast"); x.textContent = t; x.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => x.hidden = true, ms || 3000); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ===== Microsoft ===== */
+let msalApp = null, cuenta = null;
+async function iniciarMsal(){
+  msalApp = new msal.PublicClientApplication({
+    auth: {clientId: CLIENT_ID, authority: "https://login.microsoftonline.com/" + TENANT_ID, redirectUri: location.origin + location.pathname},
+    cache: {cacheLocation: "localStorage", storeAuthStateInCookie: true}
+  });
+  const r = await msalApp.handleRedirectPromise();
+  if (r && r.account) cuenta = r.account;
+  if (!cuenta){ const a = msalApp.getAllAccounts(); if (a.length) cuenta = a[0]; }
+}
+async function token(){
+  try { const r = await msalApp.acquireTokenSilent({scopes: SCOPES, account: cuenta}); return r.accessToken; }
+  catch(e){ await msalApp.acquireTokenRedirect({scopes: SCOPES, account: cuenta}); throw new Error("Redirigiendo al inicio de sesión"); }
+}
+function rutaDrive(partes){ return "https://graph.microsoft.com/v1.0/me/drive/root:/" + partes.map(encodeURIComponent).join("/") + ":"; }
+
+async function subir(tipo, nombre, blob){
+  const t = await token();
+  const url = rutaDrive(RAIZ.concat([tipo, nombre]));
+  if (blob.size < 3.5 * 1024 * 1024){
+    const r = await fetch(url + "/content?@microsoft.graph.conflictBehavior=rename", {method: "PUT", headers: {Authorization: "Bearer " + t, "Content-Type": blob.type || "application/octet-stream"}, body: blob});
+    if (!r.ok) throw new Error("Microsoft respondió " + r.status);
+    return;
+  }
+  // archivo grande (PDF): sesión de carga en partes
+  const s = await fetch(url + "/createUploadSession", {method: "POST", headers: {Authorization: "Bearer " + t, "Content-Type": "application/json"}, body: JSON.stringify({item: {"@microsoft.graph.conflictBehavior": "rename"}})});
+  if (!s.ok) throw new Error("Microsoft respondió " + s.status);
+  const up = (await s.json()).uploadUrl, PARTE = 3200 * 1024;
+  for (let i = 0; i < blob.size; i += PARTE){
+    const fin = Math.min(i + PARTE, blob.size);
+    const r = await fetch(up, {method: "PUT", headers: {"Content-Range": "bytes " + i + "-" + (fin - 1) + "/" + blob.size}, body: blob.slice(i, fin)});
+    if (!r.ok && r.status !== 202) throw new Error("Microsoft respondió " + r.status);
+  }
+}
+async function existe(partes){
+  const t = await token();
+  const r = await fetch(rutaDrive(partes), {headers: {Authorization: "Bearer " + t}});
+  return r.ok;
+}
+
+/* ===== foto: hasta 3000 px del lado largo, JPG 90 % ===== */
+async function preparar(file){
+  if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) return {blob: file, ext: "pdf", url: ""};
+  let bmp;
+  try { bmp = await createImageBitmap(file, {imageOrientation: "from-image"}); }
+  catch(e){ bmp = await createImageBitmap(file); }
+  const MAX = 3000, k = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+  return {blob, ext: "jpg", url: URL.createObjectURL(blob)};
+}
+
+/* ===== lo enviado (se guarda en este celular) ===== */
+let ENV = [];
+try { ENV = JSON.parse(localStorage.getItem("fotos_env") || "[]") || []; } catch(e){ ENV = []; }
+function guardarEnv(){ ENV = ENV.slice(-15); try { localStorage.setItem("fotos_env", JSON.stringify(ENV)); } catch(e){} }
+const EST = {sub: ["sub", "Subiendo…"], esp: ["esp", "En OneDrive"], ok: ["ok", "Leída en la PC"], mal: ["mal", "No se pudo leer"], err: ["mal", "No se subió"]};
+function pintarLista(){
+  const h = ENV.slice().reverse().map(x => {
+    const e = EST[x.estado] || EST.esp;
+    return '<div class="it"><div class="c"><div>' + esc(NOMBRE[x.tipo] || x.tipo) + '</div><div class="d">' + esc(fechaCorta(x.hora)) + '</div></div><span class="est ' + e[0] + '">' + e[1] + '</span></div>';
+  }).join("");
+  $("lista").innerHTML = h || '<div class="vacio">Todavía no enviaste fotos desde este celular.</div>';
+}
+async function revisarEstados(){
+  if (DEMO) return;
+  const pend = ENV.filter(x => x.estado === "esp" && Date.now() - x.hora < 3 * 864e5);
+  for (const x of pend){
+    try {
+      if (await existe(RAIZ.concat(["Procesadas", x.tipo, x.nombre]))) x.estado = "ok";
+      else if (await existe(RAIZ.concat(["Con error", x.tipo, x.nombre]))) x.estado = "mal";
+    } catch(e){}
+  }
+  if (pend.length){ guardarEnv(); pintarLista(); }
+}
+
+/* ===== cámara dentro de la página (como Cuentas): cámara principal, 4:3, la mejor resolución ===== */
+let CAM = null, TRASERAS = [], CAM_TIPO = null;
+function pararCamara(){ if (CAM){ CAM.getTracks().forEach(t => t.stop()); CAM = null; } }
+function pedirCam(id){
+  return navigator.mediaDevices.getUserMedia({audio: false, video: Object.assign(
+    {width: {ideal: 4032}, height: {ideal: 3024}, aspectRatio: {ideal: 4/3}},
+    id ? {deviceId: {exact: id}} : {facingMode: {ideal: "environment"}})});
+}
+async function abrirCamara(tipo){
+  CAM_TIPO = tipo;
+  $("camT").textContent = NOMBRE[tipo] + " · sacar foto";
+  $("cam").hidden = false; document.body.style.overflow = "hidden";
+  try {
+    const guardada = localStorage.getItem("fotos_cam");
+    CAM = await pedirCam(guardada).catch(() => pedirCam(null));
+    // la principal y no la gran angular: en Android suele ser la trasera de número más bajo
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+    TRASERAS = devs.filter(d => /back|rear|trasera|environment/i.test(d.label))
+      .sort((a, b) => (+((a.label.match(/\d+/) || [99])[0])) - (+((b.label.match(/\d+/) || [99])[0])));
+    const act = CAM.getVideoTracks()[0].getSettings().deviceId;
+    if (!guardada && TRASERAS.length && TRASERAS[0].deviceId !== act){ pararCamara(); CAM = await pedirCam(TRASERAS[0].deviceId); }
+    $("vCam").srcObject = CAM;
+    $("bCambiar").hidden = TRASERAS.length < 2;
+  } catch(e){
+    cerrarCamara();
+    aviso("No se pudo abrir la cámara de la página: se abre la del celular", 4000);
+    elegir(tipo, true, true);
+  }
+}
+function cerrarCamara(){ pararCamara(); $("cam").hidden = true; document.body.style.overflow = ""; }
+$("bCamCerrar").onclick = cerrarCamara;
+$("bCambiar").onclick = async () => {
+  const act = CAM && CAM.getVideoTracks()[0].getSettings().deviceId;
+  const i = TRASERAS.findIndex(d => d.deviceId === act), sig = TRASERAS[(i + 1) % TRASERAS.length];
+  pararCamara();
+  try { CAM = await pedirCam(sig.deviceId); $("vCam").srcObject = CAM; try { localStorage.setItem("fotos_cam", sig.deviceId); } catch(e){} }
+  catch(e){ aviso("No se pudo cambiar de cámara"); }
+};
+$("bCapt").onclick = async () => {
+  const v = $("vCam"); if (!CAM || !v.videoWidth) return;
+  let blob = null;
+  try {                                  // foto con toda la resolución del sensor (Chrome en Android)
+    if (window.ImageCapture) blob = await new ImageCapture(CAM.getVideoTracks()[0]).takePhoto();
+  } catch(e){ blob = null; }
+  if (!blob){                            // si no se puede: el cuadro del video
+    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0);
+    blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.92));
+  }
+  const tipo = CAM_TIPO;
+  cerrarCamara();
+  mostrar(tipo, await preparar(new File([blob], "camara.jpg", {type: blob.type || "image/jpeg"})), "");
+};
+
+/* ===== aviso de versión nueva (como Cuentas) ===== */
+async function versionNueva(){
+  try {
+    const h = await fetch(location.pathname + "?v=" + Date.now(), {cache: "no-store"}).then(r => r.text());
+    const m = h.match(/const VERSION = "([^"]+)"/);
+    if (m && m[1] !== VERSION) $("vNueva").hidden = false;
+  } catch(e){}
+}
+$("vNueva").onclick = () => location.reload();
+
+/* ===== flujo ===== */
+let actual = null;                      // {tipo, file, prep}
+function mostrar(tipo, prep, nombreArch){
+  actual = {tipo, prep};
+  $("prevT").textContent = NOMBRE[tipo];
+  $("prevCont").innerHTML = prep.url ? '<img src="' + prep.url + '" alt="">' : '<div class="pdf">PDF · ' + esc(nombreArch) + '</div>';
+  $("prev").style.borderLeftColor = tipo === "Remitos" ? "var(--vbr)" : "var(--azul)";
+  $("prev").hidden = false; $("tiles").hidden = true;
+  window.scrollTo(0, 0);
+}
+function elegir(tipo, cam, nativa){
+  if (cam && !nativa && navigator.mediaDevices && navigator.mediaDevices.getUserMedia){ abrirCamara(tipo); return; }
+  const inp = cam ? $("fCam") : (tipo === "Pedidos" ? $("fGalPdf") : $("fGal"));
+  inp.value = "";
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    try {
+      mostrar(tipo, await preparar(f), f.name);
+    } catch(e){ aviso("No pude abrir la foto"); }
+  };
+  inp.click();
+}
+function cancelar(){ actual = null; $("prev").hidden = true; $("tiles").hidden = false; }
+async function enviar(){
+  if (!actual) return;
+  const {tipo, prep} = actual;
+  const d = new Date();
+  const nombre = (tipo === "Pedidos" ? "pedido_" : "remito_") + d.getFullYear() + z(d.getMonth()+1) + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + "." + prep.ext;
+  const x = {tipo, nombre, hora: Date.now(), estado: "sub"};
+  ENV.push(x); guardarEnv(); pintarLista(); cancelar();
+  try {
+    if (!DEMO) await subir(tipo, nombre, prep.blob);
+    x.estado = "esp"; aviso(NOMBRE[tipo] + " enviado");
+  } catch(e){ x.estado = "err"; aviso("No se subió: " + e.message, 5000); }
+  guardarEnv(); pintarLista();
+}
+
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-tipo]");
+  if (b) elegir(b.dataset.tipo, !!b.dataset.cam);
+});
+$("bEnviar").onclick = enviar;
+$("bCancelar").onclick = cancelar;
+$("bIngresar").onclick = () => msalApp.loginRedirect({scopes: SCOPES}).catch(e => aviso("No pude ingresar: " + e.message, 5000));
+
+(async function(){
+  $("pie").textContent = "v " + VERSION;
+  if (DEMO){ $("vApp").hidden = false; pintarLista(); return; }
+  try { await iniciarMsal(); } catch(e){ aviso("No pude conectar con Microsoft: " + e.message, 6000); }
+  if (!cuenta){ $("vLogin").hidden = false; return; }
+  $("cuenta").textContent = cuenta.username || "";
+  $("vApp").hidden = false;
+  pintarLista();
+  revisarEstados();
+  setInterval(revisarEstados, 15000);
+  setInterval(versionNueva, 5 * 60000); versionNueva();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarEstados(); });
+})();
+</script>
+</body>
+</html>
