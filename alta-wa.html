@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REFMAR · Conectar WhatsApp</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1f2937}
+h1{font-size:20px;margin:0 0 6px}p{color:#4b5563;font-size:14px}
+button{background:#1877f2;color:#fff;border:0;border-radius:6px;padding:12px 20px;font-size:15px;cursor:pointer}
+button:disabled{background:#9ca3af}
+pre{background:#f3f4f6;border-radius:6px;padding:10px;font-size:12px;white-space:pre-wrap;word-break:break-all}
+.ok{color:#15803d}.mal{color:#b91c1c}
+</style></head><body>
+<h1>REFMAR · Conectar WhatsApp de compras</h1>
+<p>Registro insertado de Meta en modo coexistencia (la app WhatsApp Business sigue funcionando).</p>
+<button id="b" disabled>Cargando…</button>
+<p id="est"></p>
+<pre id="log"></pre>
+<script>
+var APP_ID='1489699835857788', CONFIG_ID='1269094835576552', ALTA='https://refmar-whatsapp.refmar-compras.workers.dev/alta';
+var L=document.getElementById('log'), E=document.getElementById('est'), B=document.getElementById('b');
+function log(t){ L.textContent+=t+'\n'; }
+window.addEventListener('message', function(ev){
+  if(!/facebook\.com$/.test(new URL(ev.origin).hostname)) return;
+  try{ var d=JSON.parse(ev.data); if(d.type==='WA_EMBEDDED_SIGNUP'){ log('Meta: '+JSON.stringify(d)); } }catch(e){}
+});
+window.fbAsyncInit=function(){
+  FB.init({appId:APP_ID, autoLogAppEvents:true, xfbml:false, version:'v25.0'});
+  B.disabled=false; B.textContent='Conectar con Meta';
+};
+B.onclick=function(){
+  B.disabled=true; E.textContent='Seguí los pasos en la ventana de Meta…';
+  FB.login(function(r){
+    if(r.authResponse && r.authResponse.code){
+      E.innerHTML='<span class="ok">Listo. Guardando la conexión…</span>';
+      log('Código recibido.');
+      location.href=ALTA+'?code='+encodeURIComponent(r.authResponse.code);
+    }else{
+      E.innerHTML='<span class="mal">No se completó (cancelado o error).</span>'; B.disabled=false;
+      log('Respuesta: '+JSON.stringify(r));
+    }
+  },{config_id:CONFIG_ID, response_type:'code', override_default_response_type:true,
+     extras:{setup:{}, featureType:'whatsapp_business_app_onboarding', sessionInfoVersion:'3'}});
+};
+</script>
+<script async defer crossorigin="anonymous" src="https://connect.facebook.net/es_LA/sdk.js"></script>
+</body></html>
