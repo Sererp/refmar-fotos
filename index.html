@@ -85,6 +85,7 @@ input[type=file]{display:none}
       <div class="acc"><button class="btn" id="bEnviar">Enviar</button><button class="btn sec" id="bCancelar">Cancelar</button></div>
     </div>
 
+    <button class="btn" id="bCompras" style="width:100%;padding:14px 10px;font-size:16px;margin-bottom:14px" hidden>Abrir Compras</button>
     <div class="tiles" id="tiles">
       <div class="tile">
         <div class="l">Pedido</div>
@@ -109,7 +110,9 @@ input[type=file]{display:none}
 <script>
 "use strict";
 /* ===== Configuración (la misma app de Azure que Cuentas) ===== */
-const VERSION = "15/12 19:05";
+const VERSION = "24/12 01:45";
+const COMPRAS = "https://refmar-celu.refmar-compras.workers.dev";      // Compras en el celular: solo la cuenta de compras
+const CUENTA_COMPRAS = "compras@refmarsrl.onmicrosoft.com";
 const CLIENT_ID = "cd68d38c-edf3-4380-b4a1-5e6ef1c427e4";
 const TENANT_ID = "2469bb2f-4f26-4959-ba53-73bfb205d531";
 const SCOPES = ["User.Read", "Files.ReadWrite"];
@@ -164,6 +167,18 @@ async function existe(partes){
   const r = await fetch(rutaDrive(partes), {headers: {Authorization: "Bearer " + t}});
   return r.ok;
 }
+
+/* ===== 24/12/2026: entrar a Compras con la misma cuenta ===== */
+async function entrarCompras(){
+  let r;
+  try { r = await msalApp.acquireTokenSilent({scopes: SCOPES, account: cuenta, forceRefresh: true}); }
+  catch(e){ sessionStorage.setItem("compras", "1"); await msalApp.acquireTokenRedirect({scopes: SCOPES, account: cuenta}); return; }
+  sessionStorage.removeItem("compras");
+  const f = document.createElement("form"); f.method = "POST"; f.action = COMPRAS + "/entrar";
+  const i = document.createElement("input"); i.type = "hidden"; i.name = "cuenta"; i.value = r.idToken; f.appendChild(i);
+  document.body.appendChild(f); f.submit();
+}
+$("bCompras").onclick = () => { aviso("Entrando…", 20000); entrarCompras().catch(e => aviso("No pude entrar: " + e.message, 6000)); };
 
 /* ===== foto: hasta 3000 px del lado largo, JPG 90 % ===== */
 async function preparar(file){
@@ -371,9 +386,14 @@ $("bIngresar").onclick = () => msalApp.loginRedirect({scopes: SCOPES}).catch(e =
 (async function(){
   $("pie").textContent = "v " + VERSION;
   if (DEMO){ $("vApp").hidden = false; pintarLista(); return; }
+  if (new URLSearchParams(location.search).has("compras")){ sessionStorage.setItem("compras", "1"); history.replaceState(null, "", location.pathname); }
   try { await iniciarMsal(); } catch(e){ aviso("No pude conectar con Microsoft: " + e.message, 6000); }
   if (!cuenta){ $("vLogin").hidden = false; return; }
   $("cuenta").textContent = cuenta.username || "";
+  if ((cuenta.username || "").toLowerCase() === CUENTA_COMPRAS){
+    $("bCompras").hidden = false;
+    if (sessionStorage.getItem("compras")){ $("vLogin").hidden = false; $("vLogin").innerHTML = "<p>Entrando a Compras…</p>"; try { await entrarCompras(); return; } catch(e){ sessionStorage.removeItem("compras"); $("vLogin").hidden = true; aviso("No pude entrar a Compras: " + e.message, 6000); } }
+  } else sessionStorage.removeItem("compras");
   $("vApp").hidden = false;
   pintarLista();
   revisarEstados();
